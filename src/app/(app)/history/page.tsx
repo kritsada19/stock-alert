@@ -1,24 +1,39 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { requireUser } from "@/server/auth-guard";
 import { DELIVERY, RULE_TYPE_LABEL } from "@/lib/labels";
 import { SymbolSchema } from "@/core/rule-params";
 import { Card, btnGhost, input } from "@/components/ui";
 import { EventTable } from "@/components/event-table";
 
-export const dynamic = "force-dynamic";
 const PAGE_SIZE = 50;
 const TypeSchema = z.enum(["PRICE_CROSS", "EMA_CROSS", "RSI_LEVEL", "MACD_CROSS"]);
 const StatusSchema = z.enum(["PENDING", "SENT", "FAILED"]);
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-export default async function HistoryPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export default function HistoryPage({ searchParams }: Props) {
+    return (
+        <>
+            <h1 className="text-xl font-semibold">ประวัติการแจ้งเตือน</h1>
+            <Suspense fallback={<div className="h-96 animate-pulse rounded-lg bg-slate-100" />}>
+                <HistoryContent searchParams={searchParams} />
+            </Suspense>
+        </>
+    );
+}
+
+async function HistoryContent({ searchParams }: Props) {
+    await requireUser();
     const sp = await searchParams;
     const symbol = SymbolSchema.safeParse(first(sp.symbol) ?? "").data;
     const type = TypeSchema.safeParse(first(sp.type)).data;
     const status = StatusSchema.safeParse(first(sp.status)).data;
-    const page = Math.max(1, Number(first(sp.page)) || 1);
+    const page = Math.max(1, Math.floor(Number(first(sp.page))) || 1);
 
     const where: Prisma.AlertEventWhereInput = {
         ...(symbol ? { symbol } : {}),
@@ -41,9 +56,8 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
 
     return (
         <>
-            <h1 className="text-xl font-semibold">ประวัติการแจ้งเตือน</h1>
             <Card>
-                <form method="get" className="flex flex-wrap items-end gap-3 text-sm">
+                <form key={`${symbol}-${type}-${status}`} method="get" className="flex flex-wrap items-end gap-3 text-sm">
                     <label>หุ้น<input name="symbol" defaultValue={symbol ?? ""} placeholder="ทั้งหมด" className={`${input} mt-1 block w-28 uppercase`} /></label>
                     <label>ประเภท
                         <select name="type" defaultValue={type ?? ""} className={`${input} mt-1 block`}>
