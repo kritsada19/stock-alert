@@ -1,0 +1,11 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: alert
+      POSTGRES_PASSWORD: alert
+      POSTGRES_DB: stock_alert
+    ports: [ "9876:5432" ]
+    volumes: [ pgdata:/var/lib/postgresql/data ]
+volumes:
+  pgdata:

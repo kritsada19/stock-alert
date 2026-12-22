@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum RuleType {
+  PRICE_CROSS
+  EMA_CROSS
+  RSI_LEVEL
+  MACD_CROSS
+}
+
+enum Direction {
+  UP
+  DOWN
+  BOTH
+}
+
+enum RuleState {
+  UNKNOWN
+  ABOVE
+  BELOW
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model Ticker {
+  id                  String      @id @default(cuid())
+  symbol              String      @unique
+  name                String?
+  enabled             Boolean     @default(true)
+  newsEnabled         Boolean     @default(false)
+  newsKeywords        String[]
+  newsExcludeKeywords String[]
+  newsLastFetchedAt   DateTime?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  rules               AlertRule[]
+  bars                DailyBar[]
+  news                NewsItem[]
+}
+
+model AlertRule {
+  id              String       @id @default(cuid())
+  tickerId        String
+  ticker          Ticker       @relation(fields: [tickerId], references: [id], onDelete: Cascade)
+  type            RuleType
+  direction       Direction
+  params          Json
+  timeframe       String       @default("1day")
+  enabled         Boolean      @default(true)
+  note            String?
+  state           RuleState    @default(UNKNOWN)
+  version         Int          @default(0)
+  lastBarDate     DateTime?    @db.Date
+  lastTriggeredAt DateTime?
+  cooldownMinutes Int?
+  cooldownUntil   DateTime?
+  lastPrice       Float?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  events          AlertEvent[]
+
+  @@index([tickerId, enabled])
+}
+
+model AlertEvent {
+  id             String         @id @default(cuid())
+  ruleId         String?
+  rule           AlertRule?     @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  symbol         String
+  ruleType       RuleType
+  dedupeKey      String         @unique
+  message        String
+  snapshot       Json
+  triggeredAt    DateTime       @default(now())
+  deliveryStatus DeliveryStatus @default(PENDING)
+  attempts       Int            @default(0)
+  deliveredAt    DateTime?
+  lastError      String?
+
+  @@index([triggeredAt])
+  @@index([deliveryStatus, triggeredAt])
+}
+
+model DailyBar {
+  tickerId  String
+  ticker    Ticker   @relation(fields: [tickerId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  open      Float
+  high      Float
+  low       Float
+  close     Float
+  volume    BigInt
+  fetchedAt DateTime @default(now())
+
+  @@id([tickerId, date])
+}
+
+model NewsItem {
+  id              String    @id @default(cuid())
+  tickerId        String
+  ticker          Ticker    @relation(fields: [tickerId], references: [id], onDelete: Cascade)
+  provider        String    @default("finnhub")
+  externalId      String
+  urlHash         String
+  headline        String
+  summary         String?
+  url             String
+  source          String?
+  publishedAt     DateTime
+  matchedKeywords String[]
+  sentAt          DateTime?
+
+  @@unique([tickerId, provider, externalId])
+  @@unique([tickerId, urlHash])
+  @@index([tickerId, publishedAt])
+}
+
+model MarketHoliday {
+  date        DateTime @id @db.Date
+  name        String
+  closeTimeEt String?
+  source      String
+}
+
+model ApiUsage {
+  provider String
+  day      String
+  count    Int    @default(0)
+
+  @@id([provider, day])
+}
+
+model JobLease {
+  job        String    @id
+  leaseUntil DateTime
+  lastRunAt  DateTime?
+  lastStatus String?
+  lastError  String?
+}
+
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  ipHash    String
+  success   Boolean
+  createdAt DateTime @default(now())
+
+  @@index([ipHash, createdAt])
+}
