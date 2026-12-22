@@ -16,7 +16,8 @@
     "job:price-poll": "tsx scripts/run-job.ts price-poll",
     "rules": "tsx scripts/rules.ts",
     "notify:test": "tsx scripts/notify-test.ts",
-    "qstash:setup": "tsx scripts/qstash-schedules.ts"
+    "qstash:setup": "tsx scripts/qstash-schedules.ts",
+    "auth:hash": "tsx scripts/hash-password.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -25,6 +26,7 @@
     "@prisma/client": "^6.19.3",
     "@upstash/qstash": "^2.13.0",
     "next": "16.5.3",
+    "next-auth": "^5.0.0-beta.32",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "^3.25.76"

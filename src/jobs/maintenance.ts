@@ -19,12 +19,22 @@ export async function syncHolidays() {
     const existing = await prisma.marketHoliday.findUnique({ where: { date } });
     if (existing?.source.startsWith("seed")) {
       if (existing.closeTimeEt !== h.closeTimeEt) {
-        warnings.push(`${h.date}: seed=${existing.closeTimeEt ?? "ปิดทั้งวัน"} finnhub=${h.closeTimeEt ?? "ปิดทั้งวัน"} (ใช้ค่า seed)`);
+        warnings.push(
+          `${h.date}: seed=${existing.closeTimeEt ?? "ปิดทั้งวัน"} finnhub=${h.closeTimeEt ?? "ปิดทั้งวัน"} (ใช้ค่า seed)`,
+        );
       }
       continue;
     }
-    const data = { name: h.name, closeTimeEt: h.closeTimeEt, source: "finnhub" };
-    await prisma.marketHoliday.upsert({ where: { date }, create: { date, ...data }, update: data });
+    const data = {
+      name: h.name,
+      closeTimeEt: h.closeTimeEt,
+      source: "finnhub",
+    };
+    await prisma.marketHoliday.upsert({
+      where: { date },
+      create: { date, ...data },
+      update: data,
+    });
     upserted++;
   }
   return { fetched: list.length, upserted, warnings };
@@ -46,7 +56,20 @@ export async function runMaintenance() {
   } catch (e) {
     errors.push(`outbox: ${errMsg(e)}`);
   }
+  try {
+    await prisma.loginAttempt.deleteMany({
+      where: { createdAt: { lt: new Date(Date.now() - 30 * 86_400_000) } },
+    });
+  } catch (e) {
+    errors.push(`login-cleanup: ${errMsg(e)}`);
+  }
+
   const status = errors.length ? "ok-with-errors" : "ok";
-  await releaseLease("maintenance", lease, status, errors.join("\n") || undefined);
+  await releaseLease(
+    "maintenance",
+    lease,
+    status,
+    errors.join("\n") || undefined,
+  );
   return { status, holidays, outbox, errors };
 }
