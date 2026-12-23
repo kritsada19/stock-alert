@@ -9,7 +9,8 @@ import { fmtMinuteOfDay, formatDualTime } from "@/core/format";
 import { Badge, Card, btnGhost, type Tone } from "@/components/ui";
 import { ActionButton } from "@/components/form-bits";
 import { EventTable } from "@/components/event-table";
-import { runPricePollNow, sendTestMessage } from "@/server/actions/dashboard";
+import { runDailyBarsNow, runPricePollNow, sendTestMessage } from "@/server/actions/dashboard";
+import { requireUser } from "@/server/auth-guard";
 
 const HEALTH_TONE: Record<HealthLevel, Tone> = { ok: "green", warn: "amber", error: "red", idle: "slate" };
 
@@ -58,6 +59,7 @@ export default function DashboardPage() {
 
 async function DashboardContent() {
     await io();
+    await requireUser(); // ตรวจสิทธิ์ก่อน query ข้อมูล
     // eslint-disable-next-line react-hooks/purity
     const now = new Date();
 
@@ -101,6 +103,7 @@ async function DashboardContent() {
                 </table>
                 <div className="mt-4 flex flex-wrap gap-4">
                     <ActionButton action={runPricePollNow} label="เช็กราคาตอนนี้" className={btnGhost} />
+                    <ActionButton action={runDailyBarsNow} label="ดึงแท่งรายวัน + ประเมิน indicator" className={btnGhost} />
                     <ActionButton action={sendTestMessage} label="ส่งข้อความทดสอบ Telegram" className={btnGhost} />
                 </div>
                 {nextHoliday && (

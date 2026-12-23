@@ -1,16 +1,27 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { io } from "next/cache";
 import { signOut } from "@/auth";
 import { requireUser } from "@/server/auth-guard";
 
 export const instant = false;
 
-export default async function AppLayout({ children }: { children: ReactNode }) {
+async function logout() {
+    "use server";
+    await signOut({ redirectTo: "/login" });
+}
+
+async function UserMenu() {
+    await io(); // ต้องมาก่อน requireUser()
     const user = await requireUser();
-    async function logout() {
-        "use server";
-        await signOut({ redirectTo: "/login" });
-    }
+    return (
+        <form action={logout} className="ml-auto">
+            <button className="text-slate-500 hover:text-slate-900">ออกจากระบบ ({user.name})</button>
+        </form>
+    );
+}
+
+export default function AppLayout({ children }: { children: ReactNode }) {
     return (
         <>
             <header className="border-b border-slate-200 bg-white">
@@ -19,9 +30,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
                     <Link href="/" className="hover:text-blue-700">ภาพรวม</Link>
                     <Link href="/tickers" className="hover:text-blue-700">หุ้นและกฎ</Link>
                     <Link href="/history" className="hover:text-blue-700">ประวัติ</Link>
-                    <form action={logout} className="ml-auto">
-                        <button className="text-slate-500 hover:text-slate-900">ออกจากระบบ ({user.name})</button>
-                    </form>
+                    <Suspense fallback={<span className="ml-auto text-slate-400">...</span>}>
+                        <UserMenu />
+                    </Suspense>
                 </nav>
             </header>
             <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">{children}</main>

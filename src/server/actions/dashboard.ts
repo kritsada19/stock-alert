@@ -35,3 +35,21 @@ export async function runPricePollNow(
     return fail(errMsg(e));
   }
 }
+
+import { runDailyBars } from "@/jobs/daily-bars";
+
+export async function runDailyBarsNow(
+  _prev: ActionState,
+): Promise<ActionState> {
+  await requireUser();
+  try {
+    const s = await runDailyBars();
+    revalidatePath("/");
+    const err = s.errors.length ? `, error ${s.errors.length}` : "";
+    return done(
+      `${s.status}: แท่งของ ${s.expectedDate ?? "-"}, ดึง ${s.fetched} หุ้น, ประเมิน ${s.rulesEvaluated} กฎ, เตือน ${s.triggered}${err}`,
+    );
+  } catch (e) {
+    return fail(errMsg(e));
+  }
+}

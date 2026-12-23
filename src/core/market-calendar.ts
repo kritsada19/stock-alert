@@ -4,16 +4,35 @@ export const REGULAR_CLOSE_MIN = 16 * 60;
 
 const nyFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: NY_TZ,
-  year: "numeric", month: "2-digit", day: "2-digit",
-  hour: "2-digit", minute: "2-digit", weekday: "short", hourCycle: "h23",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  weekday: "short",
+  hourCycle: "h23",
 });
-const WEEKDAY: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+const WEEKDAY: Record<string, number> = {
+  Sun: 0,
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6,
+};
 
-export interface NyParts { date: string; weekday: number; minuteOfDay: number }
+export interface NyParts {
+  date: string;
+  weekday: number;
+  minuteOfDay: number;
+}
 
 /** แปลงเวลาเป็นวันที่และนาทีของวันตามเวลานิวยอร์ก (Intl จัดการ DST ให้) */
 export function nyParts(d: Date): NyParts {
-  const p = Object.fromEntries(nyFormatter.formatToParts(d).map((x) => [x.type, x.value]));
+  const p = Object.fromEntries(
+    nyFormatter.formatToParts(d).map((x) => [x.type, x.value]),
+  );
   return {
     date: `${p.year}-${p.month}-${p.day}`,
     weekday: WEEKDAY[p.weekday],
@@ -21,7 +40,10 @@ export function nyParts(d: Date): NyParts {
   };
 }
 
-export interface HolidayInfo { name: string; closeTimeEt: string | null }
+export interface HolidayInfo {
+  name: string;
+  closeTimeEt: string | null;
+}
 
 export interface MarketSession {
   date: string;
@@ -52,25 +74,86 @@ export function parseTradingHourClose(tradingHour: string): string | null {
   return m ? `${m[1].padStart(2, "0")}:${m[2]}` : null;
 }
 
-export function getMarketSession(now: Date, holiday: HolidayInfo | null): MarketSession {
+export function getMarketSession(
+  now: Date,
+  holiday: HolidayInfo | null,
+): MarketSession {
   const p = nyParts(now);
-  const base = { date: p.date, minuteOfDay: p.minuteOfDay, openMin: REGULAR_OPEN_MIN };
+  const base = {
+    date: p.date,
+    minuteOfDay: p.minuteOfDay,
+    openMin: REGULAR_OPEN_MIN,
+  };
   const closed = { isTradingDay: false, isOpen: false, inPollWindow: false };
 
   if (p.weekday === 0 || p.weekday === 6) {
-    return { ...base, ...closed, closeMin: REGULAR_CLOSE_MIN, reason: "weekend" };
+    return {
+      ...base,
+      ...closed,
+      closeMin: REGULAR_CLOSE_MIN,
+      reason: "weekend",
+    };
   }
   if (holiday && holiday.closeTimeEt === null) {
-    return { ...base, ...closed, closeMin: REGULAR_CLOSE_MIN, reason: "holiday", holidayName: holiday.name };
+    return {
+      ...base,
+      ...closed,
+      closeMin: REGULAR_CLOSE_MIN,
+      reason: "holiday",
+      holidayName: holiday.name,
+    };
   }
 
-  const closeMin = holiday?.closeTimeEt ? parseHHMM(holiday.closeTimeEt) : REGULAR_CLOSE_MIN;
+  const closeMin = holiday?.closeTimeEt
+    ? parseHHMM(holiday.closeTimeEt)
+    : REGULAR_CLOSE_MIN;
   const isOpen = p.minuteOfDay >= REGULAR_OPEN_MIN && p.minuteOfDay < closeMin;
-  const inPollWindow = p.minuteOfDay >= REGULAR_OPEN_MIN && p.minuteOfDay <= closeMin;
-  const reason = isOpen ? "open" : p.minuteOfDay < REGULAR_OPEN_MIN ? "pre-open" : "closed";
-  return { ...base, closeMin, isTradingDay: true, isOpen, inPollWindow, reason, holidayName: holiday?.name };
+  const inPollWindow =
+    p.minuteOfDay >= REGULAR_OPEN_MIN && p.minuteOfDay <= closeMin;
+  const reason = isOpen
+    ? "open"
+    : p.minuteOfDay < REGULAR_OPEN_MIN
+      ? "pre-open"
+      : "closed";
+  return {
+    ...base,
+    closeMin,
+    isTradingDay: true,
+    isOpen,
+    inPollWindow,
+    reason,
+    holidayName: holiday?.name,
+  };
 }
 
 export function nyDateToDbDate(date: string): Date {
   return new Date(`${date}T00:00:00.000Z`);
+}
+
+export const dbDateToIso = (d: Date) => d.toISOString().slice(0, 10);
+
+export function addDaysIso(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** วันเทรดล่าสุดที่ตลาดปิดไปแล้วอย่างน้อย readyAfterMin นาที แท่งรายวันของวันนั้นจึงถือว่าปิดแล้ว */
+export function lastCompletedSessionDate(
+  now: Date,
+  holidays: ReadonlyMap<string, HolidayInfo>,
+  readyAfterMin = 0,
+): string {
+  const today = nyParts(now).date;
+  const s = getMarketSession(now, holidays.get(today) ?? null);
+  if (s.isTradingDay && s.minuteOfDay >= s.closeMin + readyAfterMin)
+    return today;
+  let d = today;
+  for (let i = 0; i < 15; i++) {
+    d = addDaysIso(d, -1);
+    const wd = new Date(`${d}T00:00:00Z`).getUTCDay();
+    const h = holidays.get(d);
+    if (wd !== 0 && wd !== 6 && !(h && h.closeTimeEt === null)) return d;
+  }
+  throw new Error(`หาวันเทรดก่อน ${today} ไม่พบ`);
 }

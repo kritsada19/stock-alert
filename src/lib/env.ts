@@ -23,6 +23,22 @@ const appSchema = z
     JOB_SECRET: z.string().min(32, "ต้องยาวอย่างน้อย 32 ตัวอักษร"),
     QSTASH_CURRENT_SIGNING_KEY: z.string().default(""),
     QSTASH_NEXT_SIGNING_KEY: z.string().default(""),
+    TWELVEDATA_API_KEY: z.string().default(""),
+    TWELVEDATA_MAX_PER_MINUTE: z.coerce.number().int().min(1).max(8).default(8),
+    TWELVEDATA_DAILY_BUDGET: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(800)
+      .default(700),
+    BARS_BACKFILL: z.coerce.number().int().min(50).max(5000).default(1000),
+    BARS_MAX_PER_RUN: z.coerce.number().int().min(1).max(50).default(8),
+    BARS_READY_AFTER_CLOSE_MIN: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(480)
+      .default(60),
   })
   .superRefine((e, ctx) => {
     if (e.PRICE_PROVIDER === "finnhub" && !e.FINNHUB_API_KEY) {

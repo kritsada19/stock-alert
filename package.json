@@ -17,7 +17,8 @@
     "rules": "tsx scripts/rules.ts",
     "notify:test": "tsx scripts/notify-test.ts",
     "qstash:setup": "tsx scripts/qstash-schedules.ts",
-    "auth:hash": "tsx scripts/hash-password.ts"
+    "auth:hash": "tsx scripts/hash-password.ts",
+    "bars": "tsx scripts/bars.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

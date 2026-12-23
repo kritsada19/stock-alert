@@ -23,7 +23,7 @@ export async function saveRule(
     await prisma.alertRule.create({ data: { tickerId, ...data } });
     revalidatePath(`/tickers/${tickerId}`);
     revalidatePath("/tickers");
-    return done("เพิ่มกฎแล้ว จะเตือนเมื่อราคาข้ามเป้าครั้งถัดไป");
+    return done("เพิ่มกฎแล้ว จะเตือนเมื่อเข้าเงื่อนไขครั้งถัดไป");
   }
 
   const before = await prisma.alertRule.findUniqueOrThrow({
@@ -41,7 +41,9 @@ export async function saveRule(
   });
   revalidatePath(`/tickers/${tickerId}`);
   return done(
-    plan.resetState ? "บันทึกแล้ว (เริ่มนับการข้ามเป้าใหม่)" : "บันทึกแล้ว",
+    plan.resetState
+      ? "บันทึกแล้ว (เริ่มนับใหม่ ไม่เตือนจากสถานะเดิม)"
+      : "บันทึกแล้ว",
   );
 }
 

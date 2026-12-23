@@ -68,3 +68,40 @@ export function telegramHtmlToText(s: string): string {
 
 export const fmtMinuteOfDay = (m: number) =>
   `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+
+const barDateFmt = new Intl.DateTimeFormat("th-TH", {
+  timeZone: "UTC",
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "2-digit",
+});
+/** วันที่ของแท่ง (วันเทรดตามนิวยอร์ก) */
+export const fmtBarDate = (iso: string) =>
+  barDateFmt.format(new Date(`${iso}T00:00:00Z`));
+export const fmtIndicator = (n: number) =>
+  Math.abs(n) < 10 ? n.toFixed(4) : n.toFixed(2);
+
+export function formatIndicatorAlert(a: {
+  symbol: string;
+  headline: string;
+  crossed: "UP" | "DOWN";
+  barDate: string;
+  close: number;
+  values: Record<string, number>;
+  evaluatedAt: Date;
+  late: boolean;
+  note?: string | null;
+}): string {
+  const lines = [
+    `${a.crossed === "UP" ? "🟢" : "🔴"} <b>${escapeHtml(a.symbol)}</b> ${escapeHtml(a.headline)}`,
+    `แท่งรายวัน: ${fmtBarDate(a.barDate)} (NY) · ปิด ${fmtPrice(a.close)}`,
+    Object.entries(a.values)
+      .map(([k, v]) => `${escapeHtml(k)} ${fmtIndicator(v)}`)
+      .join(" · "),
+    `ประเมินเมื่อ: ${formatDualTime(a.evaluatedAt)}`,
+  ];
+  if (a.late) lines.push("⚠️ แจ้งย้อนหลัง (ไม่ใช่แท่งล่าสุด)");
+  if (a.note) lines.push(`โน้ต: ${escapeHtml(a.note)}`);
+  return lines.join("\n");
+}
