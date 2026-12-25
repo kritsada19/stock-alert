@@ -7,7 +7,7 @@ import { errMsg } from "../core/errors";
 import {
   addDaysIso,
   dbDateToIso,
-  lastCompletedSessionDate,
+  lastFinalSessionDate,
   nyDateToDbDate,
   nyParts,
   type HolidayInfo,
@@ -92,13 +92,8 @@ async function holidayMap(now: Date): Promise<Map<string, HolidayInfo>> {
 }
 
 async function runOnce(now: Date): Promise<DailyBarsSummary> {
-  const env = getEnv();
   const s = emptySummary();
-  const expected = lastCompletedSessionDate(
-    now,
-    await holidayMap(now),
-    env.BARS_READY_AFTER_CLOSE_MIN,
-  );
+  const expected = lastFinalSessionDate(now, await holidayMap(now));
   s.expectedDate = expected;
 
   const indicatorRule = { enabled: true, type: { in: INDICATOR_TYPES } };

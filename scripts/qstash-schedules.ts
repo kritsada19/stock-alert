@@ -3,8 +3,10 @@ import { Client } from "@upstash/qstash";
 
 const SCHEDULES = [
   { job: "price-poll", cron: "CRON_TZ=America/New_York */5 9-16 * * 1-5" },
-  // 17:00–19:40 ET จันทร์–ศุกร์ รอบละไม่เกิน 8 หุ้น ถ้ามี 20 หุ้นจะดึงครบใน 3 รอบ
-  { job: "daily-bars", cron: "CRON_TZ=America/New_York 0,20,40 17-19 * * 1-5" },
+  // 28B: 00:00–03:40 ET อังคาร–เสาร์ ใช้ประเมินแท่งของวันก่อนหน้า ส่วนรอบวันจันทร์ไว้เก็บแท่งวันศุกร์ที่ยังขาด (ถ้าเสาร์ยังดึงไม่ได้)
+  { job: "daily-bars", cron: "CRON_TZ=America/New_York 0,20,40 0-3 * * 1-6" },
+  // นาทีที่ 7 จะไม่ชนกับ price-poll ที่รันทุก 5 นาที
+  { job: "news-poll", cron: "CRON_TZ=America/New_York 7 * * * *" },
   { job: "maintenance", cron: "CRON_TZ=America/New_York 0 3 * * *" },
 ];
 

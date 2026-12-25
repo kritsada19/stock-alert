@@ -3,8 +3,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
 
@@ -33,6 +33,13 @@ enum DeliveryStatus {
   FAILED
 }
 
+enum NewsStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
 model Ticker {
   id                  String      @id @default(cuid())
   symbol              String      @unique
@@ -42,6 +49,7 @@ model Ticker {
   newsKeywords        String[]
   newsExcludeKeywords String[]
   newsLastFetchedAt   DateTime?
+  newsSince           DateTime?
   createdAt           DateTime    @default(now())
   updatedAt           DateTime    @updatedAt
   rules               AlertRule[]
@@ -107,23 +115,31 @@ model DailyBar {
 }
 
 model NewsItem {
-  id              String    @id @default(cuid())
+  id              String     @id @default(cuid())
   tickerId        String
-  ticker          Ticker    @relation(fields: [tickerId], references: [id], onDelete: Cascade)
-  provider        String    @default("finnhub")
+  ticker          Ticker     @relation(fields: [tickerId], references: [id], onDelete: Cascade)
+  provider        String     @default("finnhub")
   externalId      String
   urlHash         String
   headline        String
   summary         String?
   url             String
   source          String?
+  related         String?
   publishedAt     DateTime
   matchedKeywords String[]
+  status          NewsStatus @default(PENDING)
+  attempts        Int        @default(0)
+  lastError       String?
+  skipReason      String?
   sentAt          DateTime?
+  createdAt       DateTime   @default(now())
 
   @@unique([tickerId, provider, externalId])
   @@unique([tickerId, urlHash])
   @@index([tickerId, publishedAt])
+  @@index([urlHash])
+  @@index([status, publishedAt])
 }
 
 model MarketHoliday {

@@ -8,6 +8,7 @@ let finnhub: ReturnType<typeof createFinnhubClient> | undefined;
 
 export function getFinnhub() {
   const env = getEnv();
+  if (!env.FINNHUB_API_KEY) throw new Error("ยังไม่ได้ตั้ง FINNHUB_API_KEY");
   return (finnhub ??= createFinnhubClient(env.FINNHUB_API_KEY, {
     maxPerMinute: env.FINNHUB_MAX_PER_MINUTE,
   }));

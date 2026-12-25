@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/server/auth-guard";
 import { sendTelegram } from "@/lib/telegram";
 import { runPricePoll } from "@/jobs/price-poll";
+import { runNewsPoll } from "@/jobs/news-poll";
 import { formatDualTime } from "@/core/format";
 import { errMsg } from "@/core/errors";
 import { type ActionState, done, fail } from "@/lib/action-state";
@@ -48,6 +49,26 @@ export async function runDailyBarsNow(
     const err = s.errors.length ? `, error ${s.errors.length}` : "";
     return done(
       `${s.status}: แท่งของ ${s.expectedDate ?? "-"}, ดึง ${s.fetched} หุ้น, ประเมิน ${s.rulesEvaluated} กฎ, เตือน ${s.triggered}${err}`,
+    );
+  } catch (e) {
+    return fail(errMsg(e));
+  }
+}
+
+export async function runNewsPollNow(_prev: ActionState): Promise<ActionState> {
+  await requireUser();
+
+  try {
+    const s = await runNewsPoll();
+
+    revalidatePath("/");
+
+    revalidatePath("/news");
+
+    const err = s.errors.length ? `, error ${s.errors.length}` : "";
+
+    return done(
+      `${s.status}: ${s.tickers} หุ้น, ข่าว ${s.fetched}, ตรงคีย์เวิร์ด ${s.matched}, ใหม่ ${s.inserted}, ส่ง ${s.outbox?.sent ?? 0}${err}`,
     );
   } catch (e) {
     return fail(errMsg(e));

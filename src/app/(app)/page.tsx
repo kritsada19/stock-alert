@@ -9,7 +9,7 @@ import { fmtMinuteOfDay, formatDualTime } from "@/core/format";
 import { Badge, Card, btnGhost, type Tone } from "@/components/ui";
 import { ActionButton } from "@/components/form-bits";
 import { EventTable } from "@/components/event-table";
-import { runDailyBarsNow, runPricePollNow, sendTestMessage } from "@/server/actions/dashboard";
+import { runDailyBarsNow, runNewsPollNow, runPricePollNow, sendTestMessage } from "@/server/actions/dashboard";
 import { requireUser } from "@/server/auth-guard";
 
 const HEALTH_TONE: Record<HealthLevel, Tone> = { ok: "green", warn: "amber", error: "red", idle: "slate" };
@@ -105,6 +105,8 @@ async function DashboardContent() {
                     <ActionButton action={runPricePollNow} label="เช็กราคาตอนนี้" className={btnGhost} />
                     <ActionButton action={runDailyBarsNow} label="ดึงแท่งรายวัน + ประเมิน indicator" className={btnGhost} />
                     <ActionButton action={sendTestMessage} label="ส่งข้อความทดสอบ Telegram" className={btnGhost} />
+                    <ActionButton action={runNewsPollNow} label="ดึงข่าวตอนนี้" className={btnGhost} />
+
                 </div>
                 {nextHoliday && (
                     <p className="mt-3 text-sm text-slate-500">

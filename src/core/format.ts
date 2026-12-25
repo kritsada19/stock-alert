@@ -15,6 +15,8 @@ const etFmt = new Intl.DateTimeFormat("en-US", {
   timeZoneName: "short",
 });
 
+import { isHttpUrl } from "./url";
+
 export const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -103,5 +105,49 @@ export function formatIndicatorAlert(a: {
   ];
   if (a.late) lines.push("⚠️ แจ้งย้อนหลัง (ไม่ใช่แท่งล่าสุด)");
   if (a.note) lines.push(`โน้ต: ${escapeHtml(a.note)}`);
+  return lines.join("\n");
+}
+
+const escapeAttr = (s: string) => escapeHtml(s).replace(/"/g, "&quot;");
+
+export function truncate(s: string, max: number): string {
+  const cps = [...s];
+
+  return cps.length <= max
+    ? s
+    : `${cps
+        .slice(0, max - 1)
+        .join("")
+        .trimEnd()}…`;
+}
+
+export function formatNewsMessage(n: {
+  symbols: string[];
+  headline: string;
+  summary?: string | null;
+  url: string;
+
+  source?: string | null;
+  publishedAt: Date;
+  keywords: string[];
+}): string {
+  const title = escapeHtml(truncate(n.headline.trim(), 300));
+
+  const lines = [
+    `📰 <b>${escapeHtml(n.symbols.join(" · "))}</b>${n.source ? ` | ${escapeHtml(n.source)}` : ""}`,
+
+    isHttpUrl(n.url) ? `<a href="${escapeAttr(n.url)}">${title}</a>` : title,
+  ];
+
+  const summary = n.summary?.trim();
+
+  if (summary && summary !== n.headline.trim())
+    lines.push(escapeHtml(truncate(summary, 500)));
+
+  if (n.keywords.length)
+    lines.push(`คีย์เวิร์ด: ${escapeHtml(n.keywords.join(", "))}`);
+
+  lines.push(`เผยแพร่: ${formatDualTime(n.publishedAt)}`);
+
   return lines.join("\n");
 }

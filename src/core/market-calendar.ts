@@ -138,7 +138,21 @@ export function addDaysIso(date: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** วันเทรดล่าสุดที่ตลาดปิดไปแล้วอย่างน้อย readyAfterMin นาที แท่งรายวันของวันนั้นจึงถือว่าปิดแล้ว */
+/** วันเทรดก่อนวันที่ date (ข้ามเสาร์-อาทิตย์และวันหยุดเต็มวัน ส่วนวันปิดเร็วนับเป็นวันเทรด) */
+export function previousTradingDate(
+  date: string,
+  holidays: ReadonlyMap<string, HolidayInfo>,
+): string {
+  let d = date;
+  for (let i = 0; i < 15; i++) {
+    d = addDaysIso(d, -1);
+    const wd = new Date(`${d}T00:00:00Z`).getUTCDay();
+    const h = holidays.get(d);
+    if (wd !== 0 && wd !== 6 && !(h && h.closeTimeEt === null)) return d;
+  }
+  throw new Error(`หาวันเทรดก่อน ${date} ไม่พบ`);
+}
+
 export function lastCompletedSessionDate(
   now: Date,
   holidays: ReadonlyMap<string, HolidayInfo>,
@@ -148,12 +162,11 @@ export function lastCompletedSessionDate(
   const s = getMarketSession(now, holidays.get(today) ?? null);
   if (s.isTradingDay && s.minuteOfDay >= s.closeMin + readyAfterMin)
     return today;
-  let d = today;
-  for (let i = 0; i < 15; i++) {
-    d = addDaysIso(d, -1);
-    const wd = new Date(`${d}T00:00:00Z`).getUTCDay();
-    const h = holidays.get(d);
-    if (wd !== 0 && wd !== 6 && !(h && h.closeTimeEt === null)) return d;
-  }
-  throw new Error(`หาวันเทรดก่อน ${today} ไม่พบ`);
+  return previousTradingDate(today, holidays);
 }
+
+/** ข้อมูล EOD ที่เป็นค่าสุดท้ายพร้อมหลัง 00:00 ET จึงใช้วันเทรดล่าสุดก่อนวันนี้ (ตามเวลา NY) */
+export const lastFinalSessionDate = (
+  now: Date,
+  holidays: ReadonlyMap<string, HolidayInfo>,
+) => previousTradingDate(nyParts(now).date, holidays);

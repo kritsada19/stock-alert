@@ -39,6 +39,8 @@ const appSchema = z
       .min(0)
       .max(480)
       .default(60),
+    NEWS_MAX_AGE_HOURS: z.coerce.number().int().min(1).max(168).default(24),
+    NEWS_MAX_PER_RUN: z.coerce.number().int().min(1).max(50).default(20),
   })
   .superRefine((e, ctx) => {
     if (e.PRICE_PROVIDER === "finnhub" && !e.FINNHUB_API_KEY) {

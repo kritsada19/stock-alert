@@ -4,6 +4,7 @@ import {
   getMarketSession,
   HolidayInfo,
   lastCompletedSessionDate,
+  lastFinalSessionDate,
   nyParts,
   parseTradingHourClose,
 } from "./market-calendar";
@@ -131,5 +132,36 @@ describe("lastCompletedSessionDate", () => {
   });
   it("addDaysIso ข้ามเดือน", () => {
     expect(addDaysIso("2026-03-01", -1)).toBe("2026-02-28");
+  });
+});
+
+describe("lastFinalSessionDate (28B)", () => {
+  const H = new Map<string, HolidayInfo>([
+    ["2026-12-24", EARLY],
+    ["2026-12-25", XMAS],
+  ]);
+
+  it("อังคาร 00:20 ET ได้แท่งวันจันทร์", () => {
+    expect(lastFinalSessionDate(at("2026-12-22T05:20:00Z"), H)).toBe(
+      "2026-12-21",
+    );
+  });
+  it("ไม่ใช้แท่งของวันนี้ แม้ตลาดปิดแล้ว", () => {
+    expect(lastFinalSessionDate(at("2026-12-22T22:00:00Z"), H)).toBe(
+      "2026-12-21",
+    );
+  });
+  it("เสาร์และจันทร์ได้วันปิดเร็ว 24 ธ.ค. (25 เป็นวันหยุด)", () => {
+    expect(lastFinalSessionDate(at("2026-12-26T05:20:00Z"), H)).toBe(
+      "2026-12-24",
+    );
+    expect(lastFinalSessionDate(at("2026-12-28T05:20:00Z"), H)).toBe(
+      "2026-12-24",
+    );
+  });
+  it("ช่วง DST", () => {
+    expect(lastFinalSessionDate(at("2026-07-15T04:20:00Z"), new Map())).toBe(
+      "2026-07-14",
+    );
   });
 });

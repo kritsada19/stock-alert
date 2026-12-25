@@ -5,6 +5,7 @@ import { errMsg } from "../core/errors";
 import { acquireLease, releaseLease } from "./lease";
 import { recordApiUsage } from "./api-usage";
 import { flushOutboxWithLease } from "./outbox";
+import { flushNewsOutboxWithLease } from "./news-outbox";
 
 export async function syncHolidays() {
   const fh = getFinnhub();
@@ -62,6 +63,15 @@ export async function runMaintenance() {
     });
   } catch (e) {
     errors.push(`login-cleanup: ${errMsg(e)}`);
+  }
+
+  try {
+    await flushNewsOutboxWithLease();
+    await prisma.newsItem.deleteMany({
+      where: { publishedAt: { lt: new Date(Date.now() - 90 * 86_400_000) } },
+    });
+  } catch (e) {
+    errors.push(`news: ${errMsg(e)}`);
   }
 
   const status = errors.length ? "ok-with-errors" : "ok";

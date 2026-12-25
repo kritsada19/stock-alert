@@ -30,6 +30,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     <Link href="/" className="hover:text-blue-700">ภาพรวม</Link>
                     <Link href="/tickers" className="hover:text-blue-700">หุ้นและกฎ</Link>
                     <Link href="/history" className="hover:text-blue-700">ประวัติ</Link>
+                    <Link href="/news" className="hover:text-blue-700">ข่าว</Link>
                     <Suspense fallback={<span className="ml-auto text-slate-400">...</span>}>
                         <UserMenu />
                     </Suspense>

@@ -16,6 +16,9 @@ import { EventTable } from "@/components/event-table";
 import { deleteRule, saveRule, toggleRule } from "@/server/actions/rules";
 import { deleteTicker, toggleTicker } from "@/server/actions/tickers";
 import { requireUser } from "@/server/auth-guard";
+import { NewsSettingsForm } from "@/components/news-settings-form";
+import { NewsTable } from "@/components/news-table";
+import { saveNewsSettings } from "@/server/actions/news";
 
 export const instant = false;
 
@@ -45,9 +48,14 @@ async function TickerContent({ params }: Props) {
     const { id } = await params;
     const ticker = await prisma.ticker.findUnique({ where: { id }, include: { rules: { orderBy: { createdAt: "asc" } } } });
     if (!ticker) notFound();
-    const [events, barStats] = await Promise.all([
+    const [events, barStats, news] = await Promise.all([
         prisma.alertEvent.findMany({ where: { symbol: ticker.symbol }, orderBy: { triggeredAt: "desc" }, take: 10 }),
         prisma.dailyBar.aggregate({ where: { tickerId: id }, _count: { _all: true }, _max: { date: true } }),
+        prisma.newsItem.findMany({
+            where: { tickerId: id }, orderBy: { publishedAt: "desc" }, take: 10,
+            include: { ticker: { select: { symbol: true } } },
+        }),
+
     ]);
     const latestBar = barStats._max.date
         ? await prisma.dailyBar.findUnique({ where: { tickerId_date: { tickerId: id, date: barStats._max.date } } })
@@ -132,6 +140,21 @@ async function TickerContent({ params }: Props) {
                         );
                     })}
                 </ul>
+            </Card>
+
+            <Card
+                title="ข่าว"
+                actions={ticker.newsEnabled && ticker.newsSince
+                    ? <span className="text-xs text-slate-500">ส่งข่าวที่ออกหลัง {formatDualTime(ticker.newsSince)}</span>
+                    : null}
+            >
+                <NewsSettingsForm
+                    action={saveNewsSettings.bind(null, ticker.id)}
+                    enabled={ticker.newsEnabled}
+                    keywords={ticker.newsKeywords}
+                    exclude={ticker.newsExcludeKeywords}
+                />
+                <div className="mt-4"><NewsTable items={news} /></div>
             </Card>
 
             <Card title="แจ้งเตือนล่าสุดของหุ้นนี้"><EventTable events={events} showRetry /></Card>
