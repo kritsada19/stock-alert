@@ -56,19 +56,15 @@ async function NewsContent({ searchParams }: { searchParams: SearchParams }) {
         <>
             <Card title={`หุ้นที่ติดตามข่าว (${tracked.length})`}>
                 {tracked.length === 0 ? (
-                    <p className="text-sm text-slate-500">ยังไม่มี ตั้งค่าได้ที่หน้าของแต่ละหุ้น</p>
+                    <p className="text-sm text-slate-500">ยังไม่มี เปิดได้ที่หน้าของแต่ละหุ้น</p>
                 ) : (
-                    <ul className="space-y-1 text-sm">
+                    <div className="flex flex-wrap gap-3 text-sm">
                         {tracked.map((t) => (
-                            <li key={t.id}>
-                                <Link href={`/tickers/${t.id}`} className="font-medium text-blue-700 hover:underline">{t.symbol}</Link>
-                                {!t.enabled && <span className="text-slate-400"> (หุ้นปิดอยู่)</span>}
-                                {": "}
-                                {t.newsKeywords.length ? t.newsKeywords.join(", ") : <span className="text-amber-700">ไม่มีคีย์เวิร์ด (ไม่ส่ง)</span>}
-                                {t.newsExcludeKeywords.length > 0 && <span className="text-slate-500"> · ตัดออก: {t.newsExcludeKeywords.join(", ")}</span>}
-                            </li>
+                            <Link key={t.id} href={`/tickers/${t.id}`} className="font-medium text-blue-700 hover:underline">
+                                {t.symbol}{!t.enabled && <span className="font-normal text-slate-400"> (หุ้นปิดอยู่)</span>}
+                            </Link>
                         ))}
-                    </ul>
+                    </div>
                 )}
             </Card>
             <Card>

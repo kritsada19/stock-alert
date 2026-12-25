@@ -4,7 +4,6 @@ import { getFinnhub } from "../providers";
 import type { NewsDto } from "../providers/finnhub";
 import { HttpError } from "../core/retry";
 import { errMsg } from "../core/errors";
-import { createNewsMatcher } from "../core/news-filter";
 import { urlHash } from "../core/url";
 import { acquireLease, releaseLease } from "./lease";
 import { recordApiUsage } from "./api-usage";
@@ -14,7 +13,6 @@ export interface NewsPollSummary {
   status: string;
   tickers: number;
   fetched: number;
-  matched: number;
   inserted: number;
   started: string[];
   errors: string[];
@@ -29,7 +27,6 @@ const empty = (): NewsPollSummary => ({
   status: "ok",
   tickers: 0,
   fetched: 0,
-  matched: 0,
   inserted: 0,
   started: [],
   errors: [],
@@ -59,11 +56,7 @@ export async function runNewsPoll(
 async function pollOnce(now: Date): Promise<NewsPollSummary> {
   const s = empty();
   const tickers = await prisma.ticker.findMany({
-    where: {
-      enabled: true,
-      newsEnabled: true,
-      newsKeywords: { isEmpty: false },
-    }, // ไม่มีคีย์เวิร์ด = ไม่ดึง (16B)
+    where: { enabled: true, newsEnabled: true },
     orderBy: { symbol: "asc" },
   });
   s.tickers = tickers.length;
@@ -91,7 +84,7 @@ async function fetchAll(tickers: Ticker[], now: Date, s: NewsPollSummary) {
   const nowMs = now.getTime();
   try {
     for (const t of tickers) {
-      // ไม่มีจุดเริ่ม (เช่น เปิดผ่าน DB โดยตรง): ตั้งเป็นตอนนี้ และไม่ส่งข่าวเก่า
+      // ไม่มีจุดเริ่ม: ตั้งเป็นตอนนี้ และไม่ส่งข่าวเก่า
       if (!t.newsSince) {
         await prisma.ticker.updateMany({
           where: { id: t.id, newsSince: null },
@@ -124,14 +117,11 @@ async function fetchAll(tickers: Ticker[], now: Date, s: NewsPollSummary) {
       }
       s.fetched += items.length;
 
-      const match = createNewsMatcher(t.newsKeywords, t.newsExcludeKeywords);
       const seen = new Set<string>();
       const rows: Prisma.NewsItemCreateManyInput[] = [];
       for (const n of items) {
         const ts = n.publishedAt.getTime();
         if (ts < cutoff || ts > nowMs + 10 * 60_000) continue;
-        const m = match(n);
-        if (!m.pass) continue;
         const hash = urlHash(n.url);
         if (seen.has(hash)) continue;
         seen.add(hash);
@@ -146,17 +136,13 @@ async function fetchAll(tickers: Ticker[], now: Date, s: NewsPollSummary) {
           source: n.source || null,
           related: n.related || null,
           publishedAt: n.publishedAt,
-          matchedKeywords: m.matched,
         });
       }
-      s.matched += rows.length;
       if (rows.length) {
-        // unique (tickerId, externalId) และ (tickerId, urlHash) กันข่าวเดิมซ้ำ
         s.inserted += (
           await prisma.newsItem.createMany({ data: rows, skipDuplicates: true })
         ).count;
       }
-      // ถ้าการตั้งค่าข่าวถูกแก้ระหว่างรอบ (newsSince เปลี่ยน) จะไม่ทับค่า
       await prisma.ticker.updateMany({
         where: { id: t.id, newsSince: t.newsSince },
         data: { newsLastFetchedAt: now },

@@ -3,7 +3,6 @@ export interface PendingNewsRow {
   urlHash: string;
   symbol: string;
   publishedAt: Date;
-  matchedKeywords: string[];
   attempts: number;
 }
 export interface NewsGroup<T> {
@@ -11,7 +10,6 @@ export interface NewsGroup<T> {
   primary: T;
   rows: T[];
   symbols: string[];
-  keywords: string[];
 }
 export interface NewsSendPlan<T> {
   groups: NewsGroup<T>[];
@@ -19,7 +17,7 @@ export interface NewsSendPlan<T> {
   staleIds: string[];
 }
 
-/** รวมข่าวเดียวกันของหลายหุ้นเป็นข้อความเดียว (17A) และข้ามข่าวที่เคยส่งแล้วหรือเก่าเกิน */
+/** รวมข่าวเดียวกันของหลายหุ้นเป็นข้อความเดียว และข้ามข่าวที่เคยส่งแล้วหรือเก่าเกิน */
 export function planNewsSend<T extends PendingNewsRow>(
   pending: T[],
   sentHashes: ReadonlySet<string>,
@@ -43,17 +41,11 @@ export function planNewsSend<T extends PendingNewsRow>(
   }
   const groups = [...byHash.entries()]
     .slice(0, Math.max(0, maxGroups))
-    .map(([urlHash, rows]) => {
-      const kw = new Map<string, string>();
-      for (const k of rows.flatMap((r) => r.matchedKeywords))
-        if (!kw.has(k.toLowerCase())) kw.set(k.toLowerCase(), k);
-      return {
-        urlHash,
-        rows,
-        primary: rows[0],
-        symbols: [...new Set(rows.map((r) => r.symbol))].sort(),
-        keywords: [...kw.values()],
-      };
-    });
+    .map(([urlHash, rows]) => ({
+      urlHash,
+      rows,
+      primary: rows[0],
+      symbols: [...new Set(rows.map((r) => r.symbol))].sort(),
+    }));
   return { groups, duplicateIds, staleIds };
 }

@@ -19,14 +19,12 @@ describe("formatNewsMessage", () => {
       url: 'https://e.com/?q="1"',
       source: "Reuters",
       publishedAt: new Date("2026-12-22T15:35:00Z"),
-      keywords: ["AI"],
     });
     expect(msg).toContain("<b>AAPL · MSFT</b> | Reuters");
     expect(msg).toContain(
       '<a href="https://e.com/?q=&quot;1&quot;">A &lt;b&gt; &amp; B</a>',
     );
     expect(msg).toContain("…");
-    expect(msg).toContain("คีย์เวิร์ด: AI");
   });
   it("URL ที่ไม่ใช่ http ไม่ทำเป็นลิงก์", () => {
     const msg = formatNewsMessage({
@@ -34,7 +32,6 @@ describe("formatNewsMessage", () => {
       headline: "H",
       url: "javascript:alert(1)",
       publishedAt: new Date(),
-      keywords: [],
     });
     expect(msg).not.toContain("<a ");
   });

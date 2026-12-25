@@ -3,17 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/server/auth-guard";
-import {
-  keywordListError,
-  normalizeText,
-  parseKeywordList,
-} from "@/core/news-filter";
 import { flushNewsOutboxWithLease } from "@/jobs/news-outbox";
 import { type ActionState, done, fail } from "@/lib/action-state";
-
-const sameSet = (a: string[], b: string[]) =>
-  a.map(normalizeText).sort().join("\n") ===
-  b.map(normalizeText).sort().join("\n");
 
 export async function saveNewsSettings(
   tickerId: string,
@@ -22,29 +13,17 @@ export async function saveNewsSettings(
 ): Promise<ActionState> {
   await requireUser();
   const enabled = fd.get("newsEnabled") === "on";
-  const include = parseKeywordList(String(fd.get("newsKeywords") ?? ""));
-  const exclude = parseKeywordList(String(fd.get("newsExcludeKeywords") ?? ""));
-  const err = keywordListError(include) ?? keywordListError(exclude);
-  if (err) return fail(err);
-
   const t = await prisma.ticker.findUnique({ where: { id: tickerId } });
   if (!t) return fail("ไม่พบหุ้นนี้");
-  const restart =
-    enabled !== t.newsEnabled ||
-    !sameSet(include, t.newsKeywords) ||
-    !sameSet(exclude, t.newsExcludeKeywords);
+  if (enabled === t.newsEnabled) return done("บันทึกแล้ว");
 
   await prisma.$transaction([
     prisma.ticker.update({
       where: { id: tickerId },
       data: {
         newsEnabled: enabled,
-        newsKeywords: include,
-        newsExcludeKeywords: exclude,
-        // เริ่มนับใหม่: ส่งเฉพาะข่าวที่เผยแพร่หลังจากนี้
-        ...(restart
-          ? { newsSince: enabled ? new Date() : null, newsLastFetchedAt: null }
-          : {}),
+        newsSince: enabled ? new Date() : null,
+        newsLastFetchedAt: null,
       },
     }),
     ...(enabled
@@ -58,12 +37,8 @@ export async function saveNewsSettings(
   ]);
   revalidatePath("/tickers", "layout");
   revalidatePath("/news");
-  if (enabled && include.length === 0)
-    return done("บันทึกแล้ว แต่ยังไม่มีคีย์เวิร์ด จึงยังไม่ส่งข่าว");
   return done(
-    restart && enabled
-      ? "บันทึกแล้ว จะส่งเฉพาะข่าวที่ออกหลังจากนี้"
-      : "บันทึกแล้ว",
+    enabled ? "เปิดแล้ว จะส่งทุกข่าวที่ออกหลังจากนี้" : "ปิดการส่งข่าวแล้ว",
   );
 }
 

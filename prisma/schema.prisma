@@ -46,8 +46,6 @@ model Ticker {
   name                String?
   enabled             Boolean     @default(true)
   newsEnabled         Boolean     @default(false)
-  newsKeywords        String[]
-  newsExcludeKeywords String[]
   newsLastFetchedAt   DateTime?
   newsSince           DateTime?
   createdAt           DateTime    @default(now())
@@ -127,7 +125,6 @@ model NewsItem {
   source          String?
   related         String?
   publishedAt     DateTime
-  matchedKeywords String[]
   status          NewsStatus @default(PENDING)
   attempts        Int        @default(0)
   lastError       String?

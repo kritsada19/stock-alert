@@ -68,7 +68,7 @@ export async function runNewsPollNow(_prev: ActionState): Promise<ActionState> {
     const err = s.errors.length ? `, error ${s.errors.length}` : "";
 
     return done(
-      `${s.status}: ${s.tickers} หุ้น, ข่าว ${s.fetched}, ตรงคีย์เวิร์ด ${s.matched}, ใหม่ ${s.inserted}, ส่ง ${s.outbox?.sent ?? 0}${err}`,
+      `${s.status}: ${s.tickers} หุ้น, ข่าว ${s.fetched}, ใหม่ ${s.inserted}, ส่ง ${s.outbox?.sent ?? 0}${err}`,
     );
   } catch (e) {
     return fail(errMsg(e));

@@ -126,28 +126,17 @@ export function formatNewsMessage(n: {
   headline: string;
   summary?: string | null;
   url: string;
-
   source?: string | null;
   publishedAt: Date;
-  keywords: string[];
 }): string {
   const title = escapeHtml(truncate(n.headline.trim(), 300));
-
   const lines = [
     `📰 <b>${escapeHtml(n.symbols.join(" · "))}</b>${n.source ? ` | ${escapeHtml(n.source)}` : ""}`,
-
     isHttpUrl(n.url) ? `<a href="${escapeAttr(n.url)}">${title}</a>` : title,
   ];
-
   const summary = n.summary?.trim();
-
   if (summary && summary !== n.headline.trim())
     lines.push(escapeHtml(truncate(summary, 500)));
-
-  if (n.keywords.length)
-    lines.push(`คีย์เวิร์ด: ${escapeHtml(n.keywords.join(", "))}`);
-
   lines.push(`เผยแพร่: ${formatDualTime(n.publishedAt)}`);
-
   return lines.join("\n");
 }

@@ -148,12 +148,7 @@ async function TickerContent({ params }: Props) {
                     ? <span className="text-xs text-slate-500">ส่งข่าวที่ออกหลัง {formatDualTime(ticker.newsSince)}</span>
                     : null}
             >
-                <NewsSettingsForm
-                    action={saveNewsSettings.bind(null, ticker.id)}
-                    enabled={ticker.newsEnabled}
-                    keywords={ticker.newsKeywords}
-                    exclude={ticker.newsExcludeKeywords}
-                />
+                <NewsSettingsForm action={saveNewsSettings.bind(null, ticker.id)} enabled={ticker.newsEnabled} />
                 <div className="mt-4"><NewsTable items={news} /></div>
             </Card>
 

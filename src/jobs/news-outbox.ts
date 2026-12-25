@@ -70,7 +70,6 @@ export async function flushNewsOutbox(
           url: g.primary.url,
           source: g.primary.source,
           publishedAt: g.primary.publishedAt,
-          keywords: g.keywords,
         }),
       );
       await prisma.newsItem.updateMany({

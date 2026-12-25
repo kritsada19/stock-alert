@@ -9,12 +9,12 @@ import { SubmitButton } from "./form-bits";
 type Row = NewsItem & { ticker: { symbol: string } };
 
 export function NewsTable({ items }: { items: Row[] }) {
-    if (!items.length) return <p className="text-sm text-slate-500">ยังไม่มีข่าวที่ตรงคีย์เวิร์ด</p>;
+    if (!items.length) return <p className="text-sm text-slate-500">ยังไม่มีข่าว</p>;
     return (
         <div className="overflow-x-auto">
             <table className="w-full text-sm">
                 <thead className="text-left text-slate-500">
-                    <tr><th className="py-2 pr-3">เผยแพร่</th><th className="pr-3">หุ้น</th><th className="pr-3">ข่าว</th><th className="pr-3">คีย์เวิร์ด</th><th>สถานะ</th></tr>
+                    <tr><th className="py-2 pr-3">เผยแพร่</th><th className="pr-3">หุ้น</th><th className="pr-3">ข่าว</th><th>สถานะ</th></tr>
                 </thead>
                 <tbody>
                     {items.map((n) => (
@@ -27,7 +27,6 @@ export function NewsTable({ items }: { items: Row[] }) {
                                     : n.headline}
                                 {n.source && <span className="block text-xs text-slate-500">{n.source}</span>}
                             </td>
-                            <td className="pr-3">{n.matchedKeywords.join(", ")}</td>
                             <td className="space-y-1">
                                 <Badge tone={NEWS_STATUS[n.status].tone}>{NEWS_STATUS[n.status].label}</Badge>
                                 {n.skipReason && <div className="text-xs text-slate-500">{n.skipReason}</div>}

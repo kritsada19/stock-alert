@@ -8,13 +8,11 @@ const row = (
   urlHash: string,
   symbol: string,
   hoursAgo: number,
-  kw = ["earnings"],
 ) => ({
   id,
   urlHash,
   symbol,
   publishedAt: new Date(now.getTime() - hoursAgo * 3_600_000),
-  matchedKeywords: kw,
   attempts: 0,
 });
 
@@ -22,8 +20,8 @@ describe("planNewsSend", () => {
   it("ข่าวเดียวกันหลายหุ้นรวมเป็นข้อความเดียว และส่งข่าวเก่าก่อน", () => {
     const p = planNewsSend(
       [
-        row("1", "A", "MSFT", 1, ["AI"]),
-        row("2", "A", "AAPL", 1, ["ai", "earnings"]),
+        row("1", "A", "MSFT", 1),
+        row("2", "A", "AAPL", 1),
         row("3", "B", "AAPL", 2),
       ],
       new Set(),
@@ -33,7 +31,6 @@ describe("planNewsSend", () => {
     );
     expect(p.groups.map((g) => g.urlHash)).toEqual(["B", "A"]);
     expect(p.groups[1].symbols).toEqual(["AAPL", "MSFT"]);
-    expect(p.groups[1].keywords).toEqual(["AI", "earnings"]);
   });
   it("ข้ามข่าวที่ส่งแล้วในหุ้นอื่น และข่าวที่เก่าเกิน", () => {
     const p = planNewsSend(
