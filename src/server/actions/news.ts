@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { requireUser } from "@/server/auth-guard";
 import { flushNewsOutboxWithLease } from "@/jobs/news-outbox";
 import { type ActionState, done, fail } from "@/lib/action-state";
+import { setNewsLang } from "@/lib/settings";
 
 export async function saveNewsSettings(
   tickerId: string,
@@ -57,4 +58,20 @@ export async function retryNews(id: string): Promise<void> {
   }
   revalidatePath("/news");
   revalidatePath("/tickers", "layout");
+}
+
+export async function saveNewsLang(
+  _prev: ActionState,
+  fd: FormData,
+): Promise<ActionState> {
+  await requireUser();
+  const lang = fd.get("newsLang");
+  if (lang !== "th" && lang !== "en") return fail("ภาษาไม่ถูกต้อง");
+  await setNewsLang(lang);
+  revalidatePath("/news");
+  return done(
+    lang === "th"
+      ? "จะส่งข่าวเป็นภาษาไทย"
+      : "จะส่งข่าวเป็นภาษาอังกฤษ (ต้นฉบับ)",
+  );
 }

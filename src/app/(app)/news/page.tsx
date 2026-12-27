@@ -7,6 +7,9 @@ import { NEWS_STATUS } from "@/lib/labels";
 import { SymbolSchema } from "@/core/rule-params";
 import { Card, btnGhost, input } from "@/components/ui";
 import { NewsTable } from "@/components/news-table";
+import { getNewsLang } from "@/lib/settings";
+import { saveNewsLang } from "@/server/actions/news";
+import { NewsLangForm } from "@/components/news-lang-form";
 
 const PAGE_SIZE = 50;
 const StatusSchema = z.enum(["PENDING", "SENT", "FAILED", "SKIPPED"]);
@@ -30,6 +33,8 @@ async function NewsContent({ searchParams }: { searchParams: SearchParams }) {
     const symbol = SymbolSchema.safeParse(first(sp.symbol) ?? "").data;
     const status = StatusSchema.safeParse(first(sp.status)).data;
     const page = Math.max(1, Math.floor(Number(first(sp.page))) || 1);
+    const lang = await getNewsLang();
+
 
     const where: Prisma.NewsItemWhereInput = {
         ...(symbol ? { ticker: { symbol } } : {}),
@@ -54,6 +59,10 @@ async function NewsContent({ searchParams }: { searchParams: SearchParams }) {
 
     return (
         <>
+            <Card title="ภาษาของข่าว">
+                <NewsLangForm action={saveNewsLang} lang={lang} />
+            </Card>
+
             <Card title={`หุ้นที่ติดตามข่าว (${tracked.length})`}>
                 {tracked.length === 0 ? (
                     <p className="text-sm text-slate-500">ยังไม่มี เปิดได้ที่หน้าของแต่ละหุ้น</p>

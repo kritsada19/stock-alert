@@ -3,10 +3,6 @@ import { truncate } from "../core/format";
 
 export type NewsLang = "th" | "en";
 
-export function getNewsLang(): NewsLang {
-  return process.env.NEWS_LANG?.trim().toLowerCase() === "en" ? "en" : "th";
-}
-
 /** ผลจาก endpoint ฟรีมีรูปแบบ [[["คำแปล","ต้นฉบับ",...], ...], ...] ข้อความยาวจะแบ่งเป็นหลายท่อน */
 export function parseGtxResponse(data: unknown): string {
   if (!Array.isArray(data) || !Array.isArray(data[0]))
@@ -56,21 +52,21 @@ async function translateOfficial(
 }
 
 /** แปลหัวข้อและสรุปข่าว ถ้าแปลไม่สำเร็จจะคืนต้นฉบับ */
-export async function translateNews(n: {
-  headline: string;
-  summary?: string | null;
-}) {
+export async function translateNews(
+  n: { headline: string; summary?: string | null },
+  lang: NewsLang,
+) {
   const headline = n.headline.trim();
   const raw = n.summary?.trim();
-  const summary = raw && raw !== headline ? truncate(raw, 500) : null; // ตัดก่อนแปล ช่วยประหยัดโควตา
-  if (getNewsLang() === "en") return { headline, summary };
+  const summary = raw && raw !== headline ? truncate(raw, 500) : null;
+  if (lang === "en") return { headline, summary };
 
   const texts = summary ? [headline, summary] : [headline];
   try {
     const key = process.env.GOOGLE_TRANSLATE_API_KEY?.trim();
     const out = key
-      ? await translateOfficial(texts, "th", key)
-      : await Promise.all(texts.map((t) => translateFree(t, "th")));
+      ? await translateOfficial(texts, lang, key)
+      : await Promise.all(texts.map((t) => translateFree(t, lang)));
     return {
       headline: out[0] || headline,
       summary: summary ? out[1] || summary : null,

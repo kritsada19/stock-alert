@@ -8,6 +8,7 @@ import { planNewsSend } from "../core/news-plan";
 import { formatNewsMessage } from "../core/format";
 import { acquireLease, releaseLease } from "./lease";
 import { translateNews } from "../providers/translate";
+import { getNewsLang } from "../lib/settings";
 
 export interface NewsOutboxResult {
   sent: number;
@@ -63,7 +64,8 @@ export async function flushNewsOutbox(
     const ids = g.rows.map((r) => r.id);
     await limiter.acquire();
     try {
-      const tr = await translateNews(g.primary);
+      const lang = await getNewsLang();
+      const tr = await translateNews(g.primary, lang);
       const text = formatNewsMessage({
         symbols: g.symbols, // ชื่อหุ้นไม่ถูกแปล
         headline: tr.headline,
@@ -73,8 +75,11 @@ export async function flushNewsOutbox(
         publishedAt: g.primary.publishedAt,
       });
 
+      // ส่งข้อความไป Telegram ก่อนเปลี่ยนสถานะเป็น SENT
+      await send(text);
+
       await prisma.newsItem.updateMany({
-        where: { id: { in: ids } },
+        where: { id: { in: ids }, status: "PENDING" },
         data: {
           status: "SENT",
           sentAt: new Date(),
@@ -86,7 +91,7 @@ export async function flushNewsOutbox(
     } catch (e) {
       const attempts = Math.max(...g.rows.map((r) => r.attempts)) + 1;
       await prisma.newsItem.updateMany({
-        where: { id: { in: ids } },
+        where: { id: { in: ids }, status: "PENDING" },
         data: {
           attempts,
           lastError: errMsg(e).slice(0, 500),
