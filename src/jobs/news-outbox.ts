@@ -7,6 +7,7 @@ import { createRateLimiter } from "../core/rate-limiter";
 import { planNewsSend } from "../core/news-plan";
 import { formatNewsMessage } from "../core/format";
 import { acquireLease, releaseLease } from "./lease";
+import { translateNews } from "../providers/translate";
 
 export interface NewsOutboxResult {
   sent: number;
@@ -62,16 +63,16 @@ export async function flushNewsOutbox(
     const ids = g.rows.map((r) => r.id);
     await limiter.acquire();
     try {
-      await send(
-        formatNewsMessage({
-          symbols: g.symbols,
-          headline: g.primary.headline,
-          summary: g.primary.summary,
-          url: g.primary.url,
-          source: g.primary.source,
-          publishedAt: g.primary.publishedAt,
-        }),
-      );
+      const tr = await translateNews(g.primary);
+      const text = formatNewsMessage({
+        symbols: g.symbols, // ชื่อหุ้นไม่ถูกแปล
+        headline: tr.headline,
+        summary: tr.summary,
+        url: g.primary.url,
+        source: g.primary.source,
+        publishedAt: g.primary.publishedAt,
+      });
+
       await prisma.newsItem.updateMany({
         where: { id: { in: ids } },
         data: {
