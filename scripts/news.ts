@@ -5,6 +5,8 @@ import { getFinnhub } from "../src/providers";
 import { recordApiUsage } from "../src/jobs/api-usage";
 import { SymbolSchema } from "../src/core/rule-params";
 import { formatDualTime, truncate } from "../src/core/format";
+import { getNewsFilter } from "../src/lib/settings";
+import { createImportanceFilter } from "../src/core/news-importance";
 
 const USAGE = `ใช้:
   npm run news -- test <SYMBOL> [--hours 24]   ดูข่าวจริงที่ระบบจะส่ง (dry-run: ไม่บันทึก ไม่ส่ง ใช้ Finnhub 1 ครั้ง)
@@ -53,15 +55,23 @@ async function main() {
   } finally {
     await recordApiUsage("finnhub", fh.callCount() - before);
   }
+  const t = await prisma.ticker.findUnique({
+    where: { symbol },
+    select: { name: true },
+  });
+  const isImportant = createImportanceFilter(await getNewsFilter());
   const rows = news
     .filter((n) => n.publishedAt.getTime() >= cutoff)
     .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime())
     .map((n) => ({
+      ผ่าน: isImportant(n, { symbol, name: t?.name }) ? "✓" : "",
       time: formatDualTime(n.publishedAt),
       source: n.source,
-      headline: truncate(n.headline, 80),
+      headline: truncate(n.headline, 70),
     }));
-  console.log(`${symbol}: ${rows.length} ข่าวใน ${hours} ชม.`);
+  console.log(
+    `${symbol}: ${rows.length} ข่าวใน ${hours} ชม. ผ่านตัวกรอง ${rows.filter((r) => r.ผ่าน).length}`,
+  );
   console.table(rows);
 }
 

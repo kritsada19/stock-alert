@@ -10,10 +10,32 @@ import { NewsTable } from "@/components/news-table";
 import { getNewsLang } from "@/lib/settings";
 import { saveNewsLang } from "@/server/actions/news";
 import { NewsLangForm } from "@/components/news-lang-form";
+import { getNewsFilter } from "@/lib/settings";
+import { saveNewsFilter } from "@/server/actions/news";
+import { NewsFilterForm } from "@/components/news-filter-form";
+
 
 const PAGE_SIZE = 50;
 const StatusSchema = z.enum(["PENDING", "SENT", "FAILED", "SKIPPED"]);
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+const filter = await getNewsFilter();
+
+const sourceStats = await prisma.newsItem.groupBy({
+
+    by: ["source"],
+
+    where: { source: { not: null }, publishedAt: { gte: new Date(Date.now() - 7 * 86_400_000) } },
+
+    _count: { source: true },
+
+    orderBy: { _count: { source: "desc" } },
+
+    take: 20,
+
+});
+
+const seenSources = sourceStats.map((r) => ({ source: r.source!, count: r._count.source }));
+
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -61,6 +83,9 @@ async function NewsContent({ searchParams }: { searchParams: SearchParams }) {
         <>
             <Card title="ภาษาของข่าว">
                 <NewsLangForm action={saveNewsLang} lang={lang} />
+            </Card>
+            <Card title="ตัวกรองข่าวสำคัญ">
+                <NewsFilterForm action={saveNewsFilter} value={filter} seenSources={seenSources} />
             </Card>
 
             <Card title={`หุ้นที่ติดตามข่าว (${tracked.length})`}>

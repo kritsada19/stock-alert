@@ -8,11 +8,17 @@ import { urlHash } from "../core/url";
 import { acquireLease, releaseLease } from "./lease";
 import { recordApiUsage } from "./api-usage";
 import { flushNewsOutboxWithLease, type NewsOutboxResult } from "./news-outbox";
+import { getNewsFilter } from "../lib/settings";
+import {
+  createImportanceFilter,
+  type ImportanceFilter,
+} from "../core/news-importance";
 
 export interface NewsPollSummary {
   status: string;
   tickers: number;
   fetched: number;
+  filtered: number; // ข่าวที่ไม่ผ่านตัวกรอง
   inserted: number;
   started: string[];
   errors: string[];
@@ -27,6 +33,7 @@ const empty = (): NewsPollSummary => ({
   status: "ok",
   tickers: 0,
   fetched: 0,
+  filtered: 0,
   inserted: 0,
   started: [],
   errors: [],
@@ -60,7 +67,13 @@ async function pollOnce(now: Date): Promise<NewsPollSummary> {
     orderBy: { symbol: "asc" },
   });
   s.tickers = tickers.length;
-  if (tickers.length) await fetchAll(tickers, now, s);
+  if (tickers.length)
+    await fetchAll(
+      tickers,
+      now,
+      s,
+      createImportanceFilter(await getNewsFilter()),
+    );
   else s.status = "ok:no-news-tickers";
 
   try {
@@ -72,7 +85,12 @@ async function pollOnce(now: Date): Promise<NewsPollSummary> {
   return s;
 }
 
-async function fetchAll(tickers: Ticker[], now: Date, s: NewsPollSummary) {
+async function fetchAll(
+  tickers: Ticker[],
+  now: Date,
+  s: NewsPollSummary,
+  isImportant: ImportanceFilter,
+) {
   let fh: ReturnType<typeof getFinnhub>;
   try {
     fh = getFinnhub();
@@ -122,6 +140,10 @@ async function fetchAll(tickers: Ticker[], now: Date, s: NewsPollSummary) {
       for (const n of items) {
         const ts = n.publishedAt.getTime();
         if (ts < cutoff || ts > nowMs + 10 * 60_000) continue;
+        if (!isImportant(n, t)) {
+          s.filtered++;
+          continue;
+        }
         const hash = urlHash(n.url);
         if (seen.has(hash)) continue;
         seen.add(hash);
